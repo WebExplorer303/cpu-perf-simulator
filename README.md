@@ -23,6 +23,8 @@ A lightweight C++17 trace-driven simulator for exploring cache behaviour and bra
 cpu-perf-simulator/
 ├── src/
 │   └── main.cpp
+├── scripts/
+│   └── generate_traces.py
 ├── traces/
 │   ├── branches.trace
 │   ├── branch_trace.txt
@@ -36,6 +38,7 @@ cpu-perf-simulator/
 ## Requirements
 
 - A C++17-compatible compiler, such as GCC or Clang.
+- Python 3.9 or later for generating branch traces.
 
 ## Build
 
@@ -111,7 +114,36 @@ Each branch trace record contains a PC address followed by its actual outcome:
 
 Use `T` for taken and `N` for not taken. Lowercase `t` and `n` are also accepted. Addresses can be decimal or hexadecimal.
 
-### Predictor indexing
+### Generate larger branch traces
+
+Run the Python generator from the project root:
+
+```bash
+python scripts/generate_traces.py
+```
+
+It creates three deterministic traces, each containing 10,000 branch records, in `traces/generated/`:
+
+- `loop.trace`: one repeatedly executed branch that is taken 99 times and not taken once.
+- `random.trace`: four branch PCs with random outcomes.
+- `mixed.trace`: four PCs with mostly-taken, alternating, random, and mostly-not-taken patterns.
+
+You can change the number of records and random seed:
+
+```bash
+python scripts/generate_traces.py --count 50000 --seed 7
+```
+
+For example, run both predictor types on a generated trace:
+
+```bash
+./cpu-sim predict traces/generated/mixed.trace bimodal 64
+./cpu-sim predict traces/generated/mixed.trace gshare 64
+```
+
+Generated traces are reproducible for the same count and seed and are ignored by Git so they do not clutter the repository.
+
+## Predictor indexing
 
 The predictor uses the PC shifted right by two bits, which removes the two low alignment bits from a typical 4-byte-aligned instruction address.
 
@@ -129,7 +161,7 @@ Both predictors use two-bit saturating counters. Gshare updates its global histo
 
 ## Possible extensions
 
-- Generate larger branch and memory traces from workloads.
+- Generate larger memory traces from workloads.
 - Add cache hit/miss latency and cycle accounting.
 - Model multi-level cache hierarchies.
 - Add trace collection from a RISC-V processor and automated parameter-sweep reports.
