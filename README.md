@@ -14,6 +14,7 @@ A lightweight C++17 trace-driven simulator for exploring cache behaviour and bra
 - Bimodal and gshare prediction modes.
 - Configurable prediction table size.
 - Two-bit saturating counters, initialized to weakly not taken.
+- Uses branch program-counter (PC) addresses for table indexing.
 - Reports total branches, correct predictions, mispredictions, prediction accuracy, and mispredictions per 1,000 branches.
 
 ## Project structure
@@ -24,7 +25,10 @@ cpu-perf-simulator/
 │   └── main.cpp
 ├── traces/
 │   ├── branches.trace
-│   └── memory.trace
+│   ├── branch_trace.txt
+│   ├── branch_trace_compare.txt
+│   ├── memory.trace
+│   └── cache_trace.txt
 ├── .gitignore
 └── README.md
 ```
@@ -93,30 +97,39 @@ Arguments:
 predict <trace_file> <bimodal|gshare> <table_entries>
 ```
 
-- `trace_file`: path to the branch-outcome trace.
+- `trace_file`: path to the branch trace.
 - `bimodal|gshare`: predictor mode.
 - `table_entries`: number of prediction counters; must be a power of two and at least 2.
 
-Each branch trace record contains one outcome:
+Each branch trace record contains a PC address followed by its actual outcome:
 
 ```text
-T
-N
-T
+0x1000 T
+0x1004 N
+0x1008 T
 ```
 
-Use `T` for taken and `N` for not taken. Lowercase `t` and `n` are also accepted.
+Use `T` for taken and `N` for not taken. Lowercase `t` and `n` are also accepted. Addresses can be decimal or hexadecimal.
+
+### Predictor indexing
+
+The predictor uses the PC shifted right by two bits, which removes the two low alignment bits from a typical 4-byte-aligned instruction address.
+
+- **Bimodal:** index = `(PC >> 2) & (table_entries - 1)`.
+- **Gshare:** index = `((PC >> 2) XOR global_history) & (table_entries - 1)`.
+
+Both predictors use two-bit saturating counters. Gshare updates its global history register after each branch outcome. The history width matches the number of index bits in the prediction table.
 
 ## Implementation notes and limitations
 
 - This is a trace-driven performance model, not a cycle-accurate CPU simulator.
 - The cache model tracks tags and replacement state; it does not model data values, write policies, cache latency, or multiple cache levels.
-- The predictor trace contains outcomes only, not branch addresses. The implementation uses the branch sequence number as the bimodal index input and combines that sequence number with global history for gshare. It therefore does not model prediction indexed by real program-counter addresses.
+- Branch traces must provide the branch PC and outcome. The simulator does not yet collect traces automatically from a CPU or benchmark.
 - The reported misprediction metric is mispredictions per 1,000 branches. It is not conventional MPKI (mispredictions per 1,000 instructions), because instruction counts are not part of the input trace.
 
 ## Possible extensions
 
-- Include branch addresses in traces and use the program counter for predictor indexing.
+- Generate larger branch and memory traces from workloads.
 - Add cache hit/miss latency and cycle accounting.
 - Model multi-level cache hierarchies.
 - Add trace collection from a RISC-V processor and automated parameter-sweep reports.
