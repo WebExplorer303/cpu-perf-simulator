@@ -70,30 +70,52 @@ static int run_predictor(const std::string& path, const std::string& mode, size_
     }
     std::ifstream in(path);
     if (!in) { std::cerr << "Cannot open trace: " << path << "\n"; return 2; }
-    std::vector<uint8_t> counters(entries, 1); 
-    const unsigned bits = [&] { unsigned b=0; for (size_t n=entries; n>1; n>>=1) ++b; return b; }();
-    uint32_t global_history = 0;
+
+    std::vector<uint8_t> counters(entries, 1);
+    const uint64_t history_mask = static_cast<uint64_t>(entries - 1);
+    uint64_t global_history = 0;
     uint64_t total = 0, correct = 0;
-    std::string outcome;
-    while (in >> outcome) {
-        if (outcome != "T" && outcome != "N" && outcome != "t" && outcome != "n") continue;
+    std::string pc_text, outcome;
+
+    while (in >> pc_text >> outcome) {
+        uint64_t pc;
+        try {
+            pc = parse_address(pc_text);
+        } catch (...) {
+            std::cerr << "Skipping invalid branch PC: " << pc_text << "\n";
+            continue;
+        }
+
+        if (outcome != "T" && outcome != "N" && outcome != "t" && outcome != "n") {
+            std::cerr << "Skipping invalid branch outcome: " << outcome << "\n";
+            continue;
+        }
+
         const bool taken = (outcome == "T" || outcome == "t");
-        const size_t index = mode == "bimodal"
-            ? (static_cast<size_t>(total) & (entries - 1))
-            : ((static_cast<size_t>(total) ^ global_history) & (entries - 1));
+        const uint64_t pc_index = pc >> 2;
+        const size_t index = static_cast<size_t>(
+            (mode == "bimodal" ? pc_index : (pc_index ^ global_history)) & history_mask
+        );
+
         const bool prediction = counters[index] >= 2;
         ++total;
         if (prediction == taken) ++correct;
-        if (taken) { if (counters[index] < 3) ++counters[index]; }
-        else { if (counters[index] > 0) --counters[index]; }
-        global_history = ((global_history << 1) | (taken ? 1u : 0u)) & ((1u << bits) - 1u);
+
+        if (taken) {
+            if (counters[index] < 3) ++counters[index];
+        } else {
+            if (counters[index] > 0) --counters[index];
+        }
+
+        global_history = ((global_history << 1) | (taken ? 1ULL : 0ULL)) & history_mask;
     }
+
     const double accuracy = total ? 100.0 * correct / total : 0.0;
-    const double mpki = total ? 1000.0 * (total - correct) / total : 0.0;
+    const double mispredictions_per_1k = total ? 1000.0 * (total - correct) / total : 0.0;
     std::cout << mode << " predictor summary\nBranches: " << total
-              << "\nCorrect: " << correct << "\nMispredictions: " << (total-correct)
+              << "\nCorrect: " << correct << "\nMispredictions: " << (total - correct)
               << "\nAccuracy: " << std::fixed << std::setprecision(2) << accuracy << "%"
-              << "\nMispredictions per 1K branches: " << mpki << "\n";
+              << "\nMispredictions per 1K branches: " << mispredictions_per_1k << "\n";
     return 0;
 }
 
