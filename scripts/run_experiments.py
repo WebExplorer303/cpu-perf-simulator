@@ -15,7 +15,7 @@ WORKLOADS = ["loop", "random", "mixed"]
 
 def read_metric(output: str, label: str) -> str:
     """Return the value printed after a metric label."""
-    match = re.search(rf"^{re.escape(label)}:\\s*(.+)$", output, re.MULTILINE)
+    match = re.search(rf"^{re.escape(label)}:\s*(.+)$", output, re.MULTILINE)
     if not match:
         raise ValueError(f"Could not find '{label}' in simulator output")
     return match.group(1).strip().rstrip("%")
