@@ -24,13 +24,16 @@ cpu-perf-simulator/
 ├── src/
 │   └── main.cpp
 ├── scripts/
-│   └── generate_traces.py
+│   ├── generate_traces.py
+│   ├── run_experiments.py
+│   └── plot_results.py
 ├── traces/
 │   ├── branches.trace
 │   ├── branch_trace.txt
 │   ├── branch_trace_compare.txt
 │   ├── memory.trace
 │   └── cache_trace.txt
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
@@ -38,7 +41,8 @@ cpu-perf-simulator/
 ## Requirements
 
 - A C++17-compatible compiler, such as GCC or Clang.
-- Python 3.9 or later for generating branch traces.
+- Python 3.9 or later for generating traces and running experiments.
+- Matplotlib for plotting experiment results (`pip install -r requirements.txt`).
 
 ## Build
 
@@ -142,6 +146,31 @@ For example, run both predictor types on a generated trace:
 ```
 
 Generated traces are reproducible for the same count and seed and are ignored by Git so they do not clutter the repository.
+
+
+### Run predictor experiments and plot results
+
+Install the Python plotting dependency:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+After generating the branch traces and building the C++ simulator, run all predictor experiments:
+
+```bash
+python scripts/run_experiments.py
+```
+
+The experiment runner tests the loop, random, and mixed workloads with both predictors and table sizes 8, 16, 32, 64, 128, and 256. It saves the collected metrics to `results/predictor_results.csv`.
+
+Generate one accuracy-versus-table-size graph for each workload:
+
+```bash
+python scripts/plot_results.py
+```
+
+The graphs are saved as PNG files in `results/plots/`. You can change the input CSV or output directory with `--input` and `--output-dir`.
 
 ## Predictor indexing
 
