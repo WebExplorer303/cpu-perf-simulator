@@ -22,7 +22,7 @@ static int run_cache(const std::string& path, uint64_t capacity, uint64_t ways, 
         return 2;
     }
     const uint64_t sets_count = capacity / (ways * block);
-    std::vector<std::list<CacheLine>> sets(sets_count); // front = most recently used
+    std::vector<std::list<CacheLine>> sets(sets_count);
     CacheStats stats;
     std::ifstream in(path);
     if (!in) { std::cerr << "Cannot open trace: " << path << "\n"; return 2; }
