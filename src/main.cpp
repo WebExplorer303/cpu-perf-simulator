@@ -70,7 +70,7 @@ static int run_predictor(const std::string& path, const std::string& mode, size_
     }
     std::ifstream in(path);
     if (!in) { std::cerr << "Cannot open trace: " << path << "\n"; return 2; }
-    std::vector<uint8_t> counters(entries, 1); // weakly not-taken, 2-bit saturating
+    std::vector<uint8_t> counters(entries, 1); 
     const unsigned bits = [&] { unsigned b=0; for (size_t n=entries; n>1; n>>=1) ++b; return b; }();
     uint32_t global_history = 0;
     uint64_t total = 0, correct = 0;
