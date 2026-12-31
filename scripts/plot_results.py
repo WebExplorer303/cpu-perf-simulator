@@ -10,7 +10,6 @@ import matplotlib.pyplot as plt
 
 
 def load_results(csv_path: Path):
-    """Load CSV rows grouped by workload and predictor."""
     results = defaultdict(lambda: defaultdict(list))
 
     with csv_path.open("r", newline="", encoding="utf-8") as csv_file:
