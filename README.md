@@ -181,6 +181,51 @@ The predictor uses the PC shifted right by two bits, which removes the two low a
 
 Both predictors use two-bit saturating counters. Gshare updates its global history register after each branch outcome. The history width matches the number of index bits in the prediction table.
 
+## Experimental results
+
+The following results were collected using the generated 10,000-branch traces (default random seed: 42). Both predictors were tested with table sizes from 8 to 256 entries.
+
+### Loop workload
+
+| Table entries (counter count) | Bimodal accuracy (correct %) | Gshare accuracy (correct %) |
+| ---: | ---: | ---: |
+| 8 | 98.99% | 98.94% |
+| 16 | 98.99% | 98.92% |
+| 32 | 98.99% | 98.90% |
+| 64 | 98.99% | 98.88% |
+| 128 | 98.99% | 98.86% |
+| 256 | 98.99% | 98.84% |
+
+### Random workload
+
+| Table entries (counter count) | Bimodal accuracy (correct %) | Gshare accuracy (correct %) |
+| ---: | ---: | ---: |
+| 8 | 49.11% | 50.21% |
+| 16 | 49.11% | 50.01% |
+| 32 | 49.11% | 50.13% |
+| 64 | 49.11% | 48.76% |
+| 128 | 49.11% | 49.95% |
+| 256 | 49.11% | 50.02% |
+
+### Mixed workload
+
+| Table entries (counter count) | Bimodal accuracy (correct %) | Gshare accuracy (correct %) |
+| ---: | ---: | ---: |
+| 8 | 54.81% | 57.83% |
+| 16 | 54.81% | 60.48% |
+| 32 | 54.81% | 67.82% |
+| 64 | 54.81% | 70.96% |
+| 128 | 54.81% | 73.23% |
+| 256 | 54.81% | 77.67% |
+
+### Observations
+
+- The loop workload is highly predictable, so both predictors achieve about 99% accuracy.
+- The random workload is close to 50% accuracy, as expected when outcomes do not follow a predictable pattern.
+- On the mixed workload, Gshare accuracy increases as the table size and corresponding global-history width increase. It reaches 77.67% at 256 entries, compared with Bimodal's 54.81%.
+- In this implementation, increasing the Gshare table size also increases the global-history width. Therefore, this experiment changes both table capacity and history length; it does not isolate the effect of table capacity alone.
+- These are results from synthetic traces, so they demonstrate behaviour on the designed patterns rather than proving that one predictor is universally better.
+
 ## Implementation notes and limitations
 
 - This is a trace-driven performance model, not a cycle-accurate CPU simulator.
@@ -193,4 +238,4 @@ Both predictors use two-bit saturating counters. Gshare updates its global histo
 - Generate larger memory traces from workloads.
 - Add cache hit/miss latency and cycle accounting.
 - Model multi-level cache hierarchies.
-- Add trace collection from a RISC-V processor and automated parameter-sweep reports.
+- Add trace collection from a RISC-V processor and evaluate predictors on real program traces.
